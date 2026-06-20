@@ -1,0 +1,53 @@
+name: Build DDNet Client
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+        token: ${{ secrets.MY_TOKEN }}
+
+    - name: Install Dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y cmake build-essential libgl1-mesa-dev \
+          libglew-dev libsdl2-dev libpng-dev libwebp-dev libfreetype6-dev \
+          libsqlite3-dev libcurl4-openssl-dev libssl-dev python3
+
+    - name: Build
+      run: |
+        cd ddnet-source
+        mkdir -p build && cd build
+        cmake -DCMAKE_BUILD_TYPE=Release ..
+        cmake --build . -j$(nproc)
+
+    - name: Upload Artifact (Linux)
+      uses: actions/upload-artifact@v4
+      with:
+        name: DDNet-Client-Linux
+        path: ddnet-source/build/DDNet
+        
+    - name: Upload Artifact (Server)
+      uses: actions/upload-artifact@v4
+      with:
+        name: DDNet-Server-Linux
+        path: ddnet-source/build/DDNet-Server
+        
+    - name: Create Release
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: v1.0.${{ github.run_number }}
+        name: DDNet Client v1.0.${{ github.run_number }}
+        token: ${{ secrets.MY_TOKEN }}
+        files: |
+          ddnet-source/build/DDNet
+          ddnet-source/build/DDNet-Server
